@@ -1,8 +1,6 @@
+:- use_module(cafe_questions).
 :- use_module(cafe).
-    
-% Need to be implemented as a foreign predicate in Python; 
-% delete here after Python implementation.
-ask(Attribute, Response) :-
-    write('Is transit okay? (yes/no)'),
-    read(Response),
-    assert(transit_okay(Response)).
+
+% ask/2 now comes from cafe_questions.pl. It asks the user through the
+% foreign predicate ask_user/4, which main.py (text) or gui.py (window)
+% registers before running a query.
