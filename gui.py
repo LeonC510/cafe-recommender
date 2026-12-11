@@ -3,10 +3,10 @@ prolog runs on a background thread and sends questions to the window through que
 so the window stays responsive and only shows questions the rules need
 """
 
-import queue
-import threading
-import tkinter as tk
-from tkinter import ttk
+import queue  # https://docs.python.org/3/library/queue.html
+import threading  # https://docs.python.org/3/library/threading.html
+import tkinter as tk  # https://docs.python.org/3/library/tkinter.html
+from tkinter import ttk  # https://docs.python.org/3/library/tkinter.ttk.html
 
 from expert import RESTART, ExpertSystem, MissingRulesError
 
