@@ -1,14 +1,14 @@
-"""Connects the Prolog expert system to a front end.
+"""the middle bit between prolog and whatever front end were using
 
-The front end (main.py for text, gui.py for a window) gives ExpertSystem a
-function that asks the user one question:
+both front ends (main.py in the terminal, gui.py for the window) use this
+they just hand ExpertSystem a function that asks the user one question:
 
     ask(attribute, question, labels) -> int | str
 
-`labels` is a list of menu options. If it is not empty, return the number of
-the chosen option (starting at 1). If it is empty, return the text the user
-typed (Prolog checks it and asks again if it doesn't make sense). Return
-RESTART to abandon the current run.
+if labels isnt empty its a menu, so return the number they picked (starting at 1)
+if labels is empty they typed something, so just return the text
+prolog checks it and re-asks if it doesnt make sense, so no need to validate here
+return RESTART to give up on the current run (the gui does this for start over)
 """
 
 from pathlib import Path
@@ -16,16 +16,18 @@ from pathlib import Path
 from pyswip import Atom, Prolog
 from pyswip.prolog import PrologError
 
+# the repo folder, so main.pl loads no matter where you run from
 HERE = Path(__file__).parent
+# special reply that tells prolog to stop, cafe_questions.pl checks for it
 RESTART = "$restart"
 
 
 class MissingRulesError(Exception):
-    """The main rule, find_cafe/1, has not been written yet."""
+    """find_cafe/1 doesnt exist yet so theres nothing to run"""
 
 
 def _text(value):
-    """Turn a value pyswip hands over (atom, string or bytes) into a str."""
+    """pyswip gives back atoms, strings or bytes depending on the mood, this makes them all str"""
     if isinstance(value, bytes):
         return value.decode("utf-8")
     if isinstance(value, Atom):
@@ -40,39 +42,47 @@ class ExpertSystem:
         self._prolog = None
 
     def load(self):
-        """Load the Prolog code. Call this from the thread that will run queries."""
-        # A thread other than the main one needs its own Prolog engine before
-        # it can register a foreign predicate.
+        """loads the prolog files, call it from whatever thread is gonna run the queries"""
+        # if were not on the main thread prolog needs its own engine for this thread
+        # without this pyswip just segfaults when registering ask_user (found that out the hard way)
         Prolog._init_prolog_thread()
         self._prolog = Prolog()
         self._prolog.consult(str(HERE / "main.pl"))
+        # extra files from --rules, handy for testing rules that arent in main.pl yet
         for extra in self._extra_files:
             self._prolog.consult(str(extra.resolve()))
+        # this is what makes ask_user/4 exist on the prolog side
         Prolog.register_foreign(self._ask_user, "ask_user", 4, module="user")
 
+    # prolog calls this whenever cafe_questions.pl needs to ask something
+    # we pass it to the front ends ask function and send the answer back to prolog
     def _ask_user(self, attribute, question, labels, reply):
         try:
             answer = self._ask(
                 _text(attribute), _text(question), [_text(label) for label in labels]
             )
         except Exception:
+            # if the front end blows up just bail on the run instead of crashing prolog
             answer = RESTART
+        # menu picks go back as numbers, typed stuff goes back as an atom
         if isinstance(answer, int):
             return reply.unify(answer)
         return reply.unify(Atom(str(answer)))
 
     def recommend(self):
-        """Ask the questions the rules need and return the results, nearest first.
+        """runs the whole thing: asks whatever the rules need and returns the results
 
-        Returns a list of sentences, or None if the run was restarted.
+        gives back a list of sentences (closest cafe first), or None if someone hit start over
         """
         try:
             solutions = list(
                 self._prolog.query("reset_answers, recommendations(Lines)", maxresult=1)
             )
         except PrologError as error:
+            # thrown by cafe_questions.pl when it gets RESTART
             if "restart" in str(error):
                 return None
+            # nicer message than a giant prolog error while find_cafe isnt written yet
             if "find_cafe" in str(error):
                 raise MissingRulesError(
                     "find_cafe/1 isn't defined yet, so there are no rules to run."
