@@ -3,6 +3,7 @@ prolog runs on a background thread and sends questions to the window through que
 so the window stays responsive and only shows questions the rules need
 """
 
+# i was trying to figure out how to let python use prolog while the window stays open
 import queue  # https://docs.python.org/3/library/queue.html
 import threading  # https://docs.python.org/3/library/threading.html
 import tkinter as tk  # https://docs.python.org/3/library/tkinter.html
