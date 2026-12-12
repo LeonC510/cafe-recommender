@@ -68,7 +68,7 @@ run_case(Name, Answers, Expected, Result) :-
     format("~n=== ~w ===~n", [Name]),
     retractall(current_answers(_)),
     assertz(current_answers(Answers)),
-    reset_answers,
+    ask:reset_answers,
     recommendations(Lines),
     format("  recommended:~n"),
     forall(nth1(N, Lines, Line), format("    ~w. ~w~n", [N, Line])),

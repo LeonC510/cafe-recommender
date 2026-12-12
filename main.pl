@@ -1,5 +1,3 @@
-:- use_module(ask).
-:- use_module(ask_user).
 :- use_module(results).
 :- use_module(cafe).
 
