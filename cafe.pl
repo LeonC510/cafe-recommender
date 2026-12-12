@@ -13,14 +13,7 @@
 :- consult(cafe_facts).
 :- consult(cafe_askables).
 
-% Whether reachable
-reachable_in_time(Cafe) :-
-    travel_time(Cafe, TravelTime),
-    current_time(CurrentTime),
-    class_start_time(ClassStartTime),
-    CurrentTime + TravelTime =< ClassStartTime.
-
-% Travel time cap
+% Travel time
 travel_time(Cafe, Time) :-
     travel_time(Cafe, walk, Time).
 
@@ -28,24 +21,36 @@ travel_time(Cafe, Time) :-
     transit_okay(),
     travel_time(Cafe, transit, Time).
 
+% Whether reachable
+reachable_in_time(Cafe) :-
+    current_time(CurrentTime),
+    class_start_time(ClassStartTime),
+    once((  % once is needed so that travel_time/2 doesn't cause duplicates
+        travel_time(Cafe, TravelTime),
+        CurrentTime + TravelTime =< ClassStartTime
+    )).
+
+% Travel time cap
 travel_time_cap_satisfied(Cafe) :-
-    travel_time(Cafe, TravelTime),
     travel_time_cap(Cap),
-    TravelTime =< Cap.
+    once((
+        travel_time(Cafe, TravelTime),
+        TravelTime =< Cap
+    )).
 
 % Network availability
+network_avail(Cafe) :-
+    wifi(Cafe, reliable), !.    % ! cut is needed to prevent duplicates.
+
 network_avail(_) :-
     have_hotspot().
 
-network_avail(Cafe) :-
-    wifi(Cafe, reliable).
-
 % Power availability
+power_avail(Cafe) :-
+    outlet(Cafe, yes), !.    % ! cut is needed to prevent duplicates.
+
 power_avail(_) :-
     have_battery().
-
-power_avail(Cafe) :-
-    outlet(Cafe, yes).
 
 % Seats availability
 seats_avail(Cafe) :-
@@ -60,11 +65,11 @@ food_avail(Cafe) :-
     FoodTypeDesired =< FoodTypeProvided.
 
 % Vegan availability
+vegan_avail(Cafe) :-
+    vegan(Cafe, yes), !.    % ! cut is needed to prevent duplicates.
+
 vegan_avail(_) :-
     not_vegan().
-
-vegan_avail(Cafe) :-
-    vegan(Cafe, yes).
 
 % Opening times
 is_open(Cafe, Day, Time) :-
