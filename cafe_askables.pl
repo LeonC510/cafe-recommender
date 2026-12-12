@@ -1,5 +1,5 @@
 % All askables are defined here.
-% Can be treated as a list of which attributes that the foreign `ask` predicate needs to handle.
+% Can be treated as a list of which attributes that the foreign `ask_user` predicate needs to handle.
 
 :- use_module(ask).
 
