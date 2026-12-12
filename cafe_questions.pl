@@ -2,17 +2,12 @@
     ask/2,
     known/2,
     reset_answers/0,
-    question_text/2,
-    parse_time/2,
     recommendations/1
     ]).
 :- encoding(utf8).
 
-% asks the user stuff through ask_user/4 (a python function) and remembers the answers
-% questions only get asked when a rule actually needs them
-
+% asks the user through ask_user/4 (a python function) and remembers the answers
 :- dynamic known/2.
-
 
 reset_answers :-
     retractall(known(_, _)).
@@ -21,326 +16,157 @@ ask(Attribute, Value) :-
     known(Attribute, Answer),
     !,
     Value = Answer.
-% saves the answer before comparing so a no to ask(transit_check, yes) is still remembered
+% save the answer before comparing so a no still gets remembered
 ask(Attribute, Value) :-
-    get_answer(Attribute, "", Answer),
+    question_text(Attribute, Question),
+    get_answer(Attribute, Question, Answer),
     assertz(known(Attribute, Answer)),
     Value = Answer.
 
-% keeps asking until the answer makes sense
-get_answer(Attribute, Problem, Answer) :-
-    question_text(Attribute, Question0),
-    (   Problem == ""
-    ->  Question = Question0
-    ;   atomic_list_concat([Problem, ' ', Question0], Question)
-    ),
-    answer_kind(Attribute, Kind),
-    kind_labels(Kind, Labels),
+get_answer(Attribute, Question, Answer) :-
+    options(Attribute, Options),
+    findall(Label, member(_-Label, Options), Labels),
     user:ask_user(Attribute, Question, Labels, Reply),
-    % start over in the gui
-    (   Reply == '$restart'
-    ->  throw(restart)
-    ;   true
-    ),
-    (   \+ interpret(Kind, Reply, _)
-    ->  get_answer(Attribute, "Sorry, I didn't understand that.", Answer)
-    ;   interpret(Kind, Reply, Answer0),
-        \+ acceptable(Attribute, Answer0)
-    ->  problem_text(Attribute, NewProblem),
-        get_answer(Attribute, NewProblem, Answer)
-    ;   interpret(Kind, Reply, Answer)
+    % python sends this when they hit start over
+    ( Reply == '$restart' -> throw(restart) ; true ),
+    (   read_reply(Attribute, Options, Reply, Answer)
+    ->  true
+    ;   question_text(Attribute, Plain),
+        atom_concat('Sorry, that didn\'t work. ', Plain, Again),
+        get_answer(Attribute, Again, Answer)
     ).
 
-kind_labels(menu(Options), Labels) :-
-    findall(Label, member(_-Label, Options), Labels).
-kind_labels(time, []).
-
-interpret(menu(Options), Reply, Value) :-
+% menus send back the option number, times get typed in
+read_reply(_, Options, Reply, Value) :-
+    Options \== [],
     integer(Reply),
     nth1(Reply, Options, Value-_).
-interpret(time, Reply, Minutes) :-
+read_reply(class_start, [], Reply, Minutes) :-
     parse_time(Reply, Minutes).
-
-% class has to end after it starts
-acceptable(class_end, End) :-
-    !,
+read_reply(class_end, [], Reply, Minutes) :-
+    parse_time(Reply, Minutes),
     known(class_start, Start),
-    End > Start.
-acceptable(_, _).
-
-problem_text(class_end, "That's not after your class starts.").
+    Minutes > Start.
 
 
-% --- askables and menus (extension 1) ---
-% value-label pairs, the rules see the value and the user sees the label
+% --- menus (extension 1) ---
+% value-label pairs, the rules get the value and the user sees the label
 
-answer_kind(class_day, menu([
-    mon-"Monday", tue-"Tuesday", wed-"Wednesday", thu-"Thursday",
-    fri-"Friday", sat-"Saturday", sun-"Sunday"])).
-answer_kind(class_start, time).
-answer_kind(class_end, time).
-% 9999 means no limit
-answer_kind(max_travel, menu([
-    10-"Up to 10 minutes", 15-"Up to 15 minutes", 20-"Up to 20 minutes",
-    30-"Up to 30 minutes", 45-"Up to 45 minutes", 60-"Up to an hour",
-    9999-"Any amount of time"])).
-% same name tianxiao used in cafe_askables
-answer_kind(transit_check, menu([
-    no-"I'll walk", yes-"I'm open to public transport too"])).
-answer_kind(wifi_needed, menu([
-    yes-"I need the café's Wi-Fi", no-"I'll use my own hotspot"])).
-answer_kind(outlet_needed, menu([
-    yes-"Yes, I'll need to plug in", no-"No, my battery will last"])).
-answer_kind(group_size, menu([
-    1-"Just me", 2-"2 people", 3-"3 people", 4-"4 people",
-    5-"5 people", 6-"6 people", 7-"7 people", 8-"8 people"])).
-answer_kind(food_wanted, menu([
-    drink-"Just a drink", snack-"A snack", meal-"A full meal"])).
-answer_kind(vegan_needed, menu([
-    yes-"Yes, I need vegan options", no-"No, I don't"])).
+options(class_day, [mon-"Monday", tue-"Tuesday", wed-"Wednesday",
+    thu-"Thursday", fri-"Friday", sat-"Saturday", sun-"Sunday"]).
+options(class_start, []).
+options(class_end, []).
+options(max_travel, [10-"10 minutes", 15-"15 minutes", 20-"20 minutes",
+    30-"30 minutes", 45-"45 minutes", 60-"An hour", 9999-"No limit"]).
+options(transit_check, [no-"I'll walk", yes-"Public transport is fine"]).
+options(wifi_needed, [yes-"I need the café's Wi-Fi", no-"I'll use my hotspot"]).
+options(outlet_needed, [yes-"Yes", no-"No, my battery will last"]).
+options(group_size, [1-"Just me", 2-"2", 3-"3", 4-"4", 5-"5", 6-"6", 7-"7", 8-"8"]).
+options(food_wanted, [drink-"Just a drink", snack-"A snack", meal-"A full meal"]).
+options(vegan_needed, [yes-"Yes", no-"No"]).
+
+day_name(Day, Name) :-
+    options(class_day, Days),
+    member(Day-Name, Days).
 
 
-% --- question text (extension 2), built with a dcg ---
-% questions use earlier answers, like "Your Monday class starts at 2:00 pm. What time does it end?"
+% --- questions (extension 2) ---
+% the dcg fills in earlier answers, like "What time does your class on Monday start?"
 
 question_text(Attribute, Text) :-
     phrase(question(Attribute), Words),
-    words_text(Words, Text).
+    atomic_list_concat(Words, ' ', Text).
 
-question(class_day) -->
-    [what, day, is, your, class, '?'].
-question(class_start) -->
-    [what, time, does, your], class_on_day, [start, '?'].
-question(class_end) -->
-    { known(class_start, Start) },
-    !,
-    ['Your'], day_adjective, [class, starts, at], clock(Start), ['.'],
-    [what, time, does, it, end, '?'].
-question(class_end) -->
-    [what, time, does, your, class, end, '?'].
-question(max_travel) -->
-    [how, many, minutes, can, you, spend], getting_there,
-    [from, the, residence, hall, '?'].
-question(transit_check) -->
-    [do, you, want, to, walk, ',', or, are, you, also, open, to, taking,
-     public, transport, '?'].
-question(wifi_needed) -->
-    [will, you, need, the, 'café\'s', 'Wi-Fi', ',', or, can, you, use,
-     your, own, hotspot, '?'].
-question(outlet_needed) -->
-    class_length_intro,
-    [will, you, need, an, outlet, ',', or, will, your, laptop, battery,
-     last, '?'].
-question(group_size) -->
-    [how, many, people, need, seats, ',', including, you, '?'].
-question(food_wanted) -->
-    [are, you, just, getting, a, drink, ',', or, do, you, want, a, snack,
-     or, a, full, meal, '?'].
-question(vegan_needed) -->
-    { known(food_wanted, Food) },
-    !,
-    [since, you, want], food_phrase(Food), [',', do, you, need, vegan,
-     options, '?'].
-question(vegan_needed) -->
-    [do, you, need, vegan, food, options, '?'].
+question(class_day) --> ['What day is your class?'].
+question(class_start) --> ['What time does your'], class_on_day, ['start?'].
+question(class_end) --> starts_at, ['What time does it end?'].
+question(max_travel) --> ['How long can you spend'], getting_there, ['from the residence hall?'].
+question(transit_check) --> ['Are you okay taking public transport, or do you want to walk?'].
+question(wifi_needed) --> ['Will you need the café\'s Wi-Fi, or can you use a hotspot?'].
+question(outlet_needed) --> class_length, ['Will you need an outlet?'].
+question(group_size) --> ['How many people need seats, including you?'].
+question(food_wanted) --> ['Do you want just a drink, a snack or a full meal?'].
+question(vegan_needed) --> ['Do you need vegan options?'].
 
-% helpers that fill in bits from earlier answers
+class_on_day --> { known(class_day, Day), !, day_name(Day, Name) }, [class, on, Name].
+class_on_day --> [class].
 
-class_on_day -->
-    { known(class_day, Day), !, day_name(Day, Name) },
-    [class, on, Name].
-class_on_day -->
-    [class].
+starts_at --> { known(class_start, Start), !, time_text(Start, Time), atom_concat(Time, '.', Said) },
+    ['Your class starts at', Said].
+starts_at --> [].
 
-day_adjective -->
-    { known(class_day, Day), !, day_name(Day, Name) },
-    [Name].
-day_adjective -->
-    [].
+getting_there --> { known(transit_check, no), ! }, ['walking there'].
+getting_there --> ['getting there'].
 
-getting_there -->
-    { known(transit_check, no) },
-    !,
-    [walking, there].
-getting_there -->
-    [getting, there].
-
-class_length_intro -->
-    { known(class_start, Start), known(class_end, End), !,
-      Length is End - Start },
-    [your, class, is], duration(Length), [long, '.'].
-class_length_intro -->
-    [].
-
-duration(Minutes) -->
-    { Minutes < 60, ! },
-    [Minutes, minutes].
-duration(Minutes) -->
-    { Hours is Minutes // 60, Rest is Minutes mod 60, Rest =:= 0, ! },
-    hours(Hours).
-duration(Minutes) -->
-    { Hours is Minutes // 60, Rest is Minutes mod 60 },
-    hours(Hours), [and, Rest, minutes].
-
-hours(1) --> !, ['1', hour].
-hours(N) --> [N, hours].
-
-food_phrase(drink) --> [a, drink].
-food_phrase(snack) --> [a, snack].
-food_phrase(meal) --> [a, full, meal].
-
-clock(Minutes) -->
-    { format_time_of_day(Minutes, Text) },
-    [Text].
-
-day_name(mon, 'Monday').
-day_name(tue, 'Tuesday').
-day_name(wed, 'Wednesday').
-day_name(thu, 'Thursday').
-day_name(fri, 'Friday').
-day_name(sat, 'Saturday').
-day_name(sun, 'Sunday').
-
-% glues words into a sentence with the right caps and spacing
-words_text(Words, Text) :-
-    words_parts(Words, start, Parts0),
-    atomic_list_concat(Parts0, Text1),
-    normalize_space(atom(Text0), Text1),
-    atom_string(Text0, Text).
-
-words_parts([], _, []).
-words_parts([W|Ws], State, [Part|Parts]) :-
-    format(atom(Atom), "~w", [W]),
-    (   no_space_before(Atom)
-    ->  Part = Atom
-    ;   State == start
-    ->  capitalize(Atom, Word),
-        atom_concat(' ', Word, Part)
-    ;   State == open
-    ->  Part = Atom
-    ;   atom_concat(' ', Atom, Part)
-    ),
-    (   ends_sentence(Atom) -> Next = start
-    ;   Atom == '(' -> Next = open
-    ;   Next = mid
-    ),
-    words_parts(Ws, Next, Parts).
-
-no_space_before(',').
-no_space_before('.').
-no_space_before('?').
-no_space_before(')').
-
-ends_sentence('.').
-ends_sentence('?').
-
-capitalize(Atom, Capitalized) :-
-    sub_atom(Atom, 0, 1, _, First),
-    sub_atom(Atom, 1, _, 0, Rest),
-    upcase_atom(First, Upper),
-    atom_concat(Upper, Rest, Capitalized).
+class_length --> { known(class_start, S), known(class_end, E), !, M is E - S },
+    ['Your class is', M, 'minutes long.'].
+class_length --> [].
 
 
-% --- reading typed times like "2pm" or "14:30" into minutes after midnight ---
+% --- typed times like 2pm, 2:30 pm or 14:30, as minutes after midnight ---
 
-parse_time(Text, Minutes) :-
-    text_to_string(Text, String0),
-    string_lower(String0, String1),
-    split_string(String1, "", " \t", [String]),
-    string_codes(String, Codes0),
+parse_time(Reply, Minutes) :-
+    text_to_string(Reply, String),
+    string_lower(String, Lower),
+    string_codes(Lower, Codes0),
     exclude(==(0' ), Codes0, Codes),
-    phrase(time_of_day(Minutes), Codes),
-    Minutes >= 0,
-    Minutes =< 1440.
+    phrase(time(Minutes), Codes).
 
-time_of_day(720) --> "noon".
-time_of_day(720) --> "midday".
-time_of_day(Minutes) -->
-    hour(Hour), optional_minutes(Mins), meridiem(Hour, Hour24),
-    { Mins < 60, Minutes is Hour24 * 60 + Mins }.
+time(720) --> "noon".
+time(Minutes) -->
+    hour(H), minutes(M), am_pm(H, H24),
+    { M < 60, Minutes is H24 * 60 + M }.
 
-optional_minutes(Mins) --> ( ":" ; "." ; "h" ), digits2(Mins), !.
-optional_minutes(0) --> [].
+hour(H) --> digit(A), digit(B), !, { H is A * 10 + B }.
+hour(H) --> digit(H).
 
-% 12am is 0 and 12pm is 12, no am/pm means 24 hour time
-meridiem(Hour, Hour24) -->
-    am, !,
-    { between(1, 12, Hour), ( Hour =:= 12 -> Hour24 = 0 ; Hour24 = Hour ) }.
-meridiem(Hour, Hour24) -->
-    pm, !,
-    { between(1, 12, Hour), ( Hour =:= 12 -> Hour24 = 12 ; Hour24 is Hour + 12 ) }.
-meridiem(Hour, Hour) -->
-    { between(0, 24, Hour) }.
+minutes(M) --> ":", digit(A), digit(B), !, { M is A * 10 + B }.
+minutes(0) --> [].
 
-am --> "am".
-am --> "a.m.".
-am --> "a.m".
-pm --> "pm".
-pm --> "p.m.".
-pm --> "p.m".
-
-hour(Hour) --> digit(D1), digit(D2), !, { Hour is D1 * 10 + D2 }.
-hour(Hour) --> digit(Hour).
-
-digits2(N) --> digit(D1), digit(D2), { N is D1 * 10 + D2 }.
+% 12am is midnight, 12pm is noon, no am/pm means 24 hour time
+am_pm(12, 0) --> "am", !.
+am_pm(H, H) --> "am", !, { between(1, 11, H) }.
+am_pm(12, 12) --> "pm", !.
+am_pm(H, H24) --> "pm", !, { between(1, 11, H), H24 is H + 12 }.
+am_pm(H, H) --> { between(0, 23, H) }.
 
 digit(D) --> [C], { code_type(C, digit(D)) }.
 
-format_time_of_day(Minutes, midnight) :-
-    Minutes mod 1440 =:= 0,
-    !.
-format_time_of_day(720, noon) :-
-    !.
-format_time_of_day(Minutes, Text) :-
-    Hour24 is (Minutes // 60) mod 24,
-    Mins is Minutes mod 60,
-    (   Hour24 =:= 0  -> Hour = 12, Suffix = am
-    ;   Hour24 < 12   -> Hour = Hour24, Suffix = am
-    ;   Hour24 =:= 12 -> Hour = 12, Suffix = pm
-    ;   Hour is Hour24 - 12, Suffix = pm
-    ),
-    format(atom(Text), "~d:~|~`0t~d~2+ ~w", [Hour, Mins, Suffix]).
+time_text(Minutes, midnight) :- Minutes mod 1440 =:= 0, !.
+time_text(720, noon) :- !.
+time_text(Minutes, Text) :-
+    H24 is Minutes // 60,
+    M is Minutes mod 60,
+    ( H24 < 12 -> Suffix = am, H0 = H24 ; Suffix = pm, H0 is H24 - 12 ),
+    ( H0 =:= 0 -> H = 12 ; H = H0 ),
+    ( M < 10 -> Pad = '0' ; Pad = '' ),
+    format(atom(Text), "~w:~w~w ~w", [H, Pad, M, Suffix]).
 
 
-% --- results as sentences, closest first ---
+% --- results, nearest first ---
 
 recommendations(Lines) :-
     findall(Cafe, user:find_cafe(Cafe), Found),
     sort(Found, Cafes),
-    findall(Minutes-Line,
-            ( member(Cafe, Cafes), describe_cafe(Cafe, Minutes, Line) ),
-            Keyed),
-    keysort(Keyed, Sorted),
+    findall(Minutes-Line, (member(Cafe, Cafes), describe(Cafe, Minutes, Line)), Pairs),
+    keysort(Pairs, Sorted),
     pairs_values(Sorted, Lines).
 
-describe_cafe(Cafe, Minutes, Line) :-
-    best_trip(Cafe, Mode, Minutes),
+describe(Cafe, Minutes, Line) :-
+    fastest_trip(Cafe, Mode, Minutes),
     cafe:name(Cafe, Name),
-    cafe:neighborhood(Cafe, Neighborhood),
+    cafe:neighborhood(Cafe, Area),
     cafe:address(Cafe, Address),
-    phrase(cafe_sentence(Cafe, Name, Neighborhood, Address, Mode, Minutes), Words),
-    words_text(Words, Line).
+    known(class_day, Day),
+    once(cafe:opening_hours(Cafe, Day, _, Close)),
+    day_name(Day, DayName),
+    time_text(Close, CloseText),
+    ( Mode == walk -> How = 'on foot' ; How = 'by public transport' ),
+    format(atom(Line), "~w (~w, ~w) is ~w minutes ~w, open until ~w on ~w.",
+           [Name, Address, Area, Minutes, How, CloseText, DayName]).
 
-% "Casa Telma (Av. Carlos Calvo 498, San Telmo) is 14 minutes by public transport ..."
-cafe_sentence(Cafe, Name, Neighborhood, Address, Mode, Minutes) -->
-    [Name, '(', Address, ',', Neighborhood, ')', is, Minutes, minutes],
-    mode_phrase(Mode), [from, the, residence, hall],
-    closing_phrase(Cafe), ['.'].
-
-mode_phrase(walk) --> [on, foot].
-mode_phrase(transit) --> [by, public, transport].
-
-closing_phrase(Cafe) -->
-    { known(class_day, Day),
-      cafe:opening_hours(Cafe, Day, _, Close),
-      day_name(Day, DayName),
-      format_time_of_day(Close, CloseText) },
-    !,
-    [',', and, is, open, until, CloseText, on, DayName].
-closing_phrase(_) --> [].
-
-% fastest way there that they said theyre ok with
-best_trip(Cafe, Mode, Minutes) :-
+% walking, or whichever is faster if they're okay with transit
+fastest_trip(Cafe, Mode, Minutes) :-
     (   known(transit_check, yes)
     ->  findall(M-Md, cafe:travel_time(Cafe, Md, M), Trips),
         keysort(Trips, [Minutes-Mode|_])
