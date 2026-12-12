@@ -19,6 +19,7 @@ class CafeWindow:
         self.waiting = False
         self.labels = []
         self.history = []
+        self.pending = None  # last answer, waiting to see if prolog accepts it
 
         self.ui = gui_style.Layout(root, self.start_over)
         # number keys pick menu options
@@ -51,6 +52,7 @@ class CafeWindow:
     def check_queue(self):
         while not self.questions.empty():
             kind, attribute, data = self.questions.get()
+            self.accept_pending(attribute)
             if kind == "question":
                 self.show_question(attribute, *data)
             elif kind == "results":
@@ -72,6 +74,14 @@ class CafeWindow:
         for _, text in self.history:
             gui_style.history_line(self.ui.history_area, text)
 
+    # if prolog moved on to a different question the last answer was accepted,
+    # if it asks the same thing again the answer didn't work so it's dropped
+    def accept_pending(self, next_attribute):
+        if self.pending and self.pending[0] != next_attribute:
+            self.history.append(self.pending)
+            self.show_history()
+        self.pending = None
+
     def show_question(self, attribute, question, labels):
         self.show_text(question)
         self.waiting = True
@@ -91,10 +101,7 @@ class CafeWindow:
             return
         self.waiting = False
         shown = self.labels[reply - 1] if isinstance(reply, int) else reply
-        # if prolog asks the same thing again, replace the old answer
-        self.history = [(a, t) for a, t in self.history if a != self.attribute]
-        self.history.append((self.attribute, shown))
-        self.show_history()
+        self.pending = (self.attribute, shown)
         # no start over while prolog is thinking, so old questions can't show up later
         self.ui.restart_button.config(state="disabled")
         self.ui.status.config(text="Thinking...")
@@ -120,6 +127,7 @@ class CafeWindow:
             self.waiting = False
             self.answers.put(RESTART)
         self.history = []
+        self.pending = None
         self.show_history()
         self.show_text("Loading...")
         self.ui.restart_button.config(state="disabled")
