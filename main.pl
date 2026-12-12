@@ -1,8 +1,13 @@
 :- use_module(cafe).
-    
-% Need to be implemented as a foreign predicate in Python; 
-% delete here after Python implementation.
-ask(Attribute, Response) :-
-    write('Is transit okay? (yes/no)'),
-    read(Response),
-    assert(transit_okay(Response)).
+
+% Main goal to seek 
+top_goal(Cafe) :-
+    cafe(Cafe),
+    reachable_in_time(Cafe),
+    travel_time_cap_satisfied(Cafe),
+    network_avail(Cafe),
+    power_avail(Cafe),
+    seats_avail(Cafe),
+    food_avail(Cafe),
+    vegan_avail(Cafe),
+    open_for_class(Cafe).

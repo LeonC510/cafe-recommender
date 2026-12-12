@@ -2,6 +2,11 @@
 
 from pyswip import Prolog, Functor, Variable, Query, newModule, call
 
+def ask(attribute, value):
+    """
+    Ask the user for a value of an attribute.
+    """
+    pass
 
 def main():
     prolog = Prolog()  # not strictly required, but helps to silence the linter
@@ -9,9 +14,11 @@ def main():
     # Load Prolog code, adapted from https://stackoverflow.com/a/45480636/18554239
     prolog.consult("main.pl")
 
-    q = prolog.query("is_open(X, 'mon', 420)")
+    prolog.register_foreign(ask)
+
+    q = prolog.query("top_goal(Cafe).")
     for solution in q:
-        print(solution["X"])
+        print(solution["Cafe"])
 
 
 if __name__ == "__main__":

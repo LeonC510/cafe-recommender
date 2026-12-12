@@ -1,5 +1,22 @@
 :- encoding(utf8).
 
+% List of all cafes, in format cafe(Id).
+cafe(feltin_del_bajo).
+cafe(tostado_puerto_madero).
+cafe(punto_cafe_san_telmo).
+cafe(nica_distrito).
+cafe(casa_telma).
+cafe(manifiesto_retiro).
+cafe(punto_cafe_microcentro).
+cafe(postres_balcarce).
+cafe(la_poesia).
+cafe(sorbo_cafe).
+cafe(bicho_recoleta).
+cafe(cuervo_cafe).
+cafe(rita_sinclair).
+cafe(moshu_treehouse).
+cafe(casa_dingo).
+
 % Name of cafe, in format name(Id, Name).
 name(feltin_del_bajo, "Feltin del Bajo").
 name(tostado_puerto_madero, "Tostado - Puerto Madero").
@@ -138,22 +155,22 @@ max_group(moshu_treehouse, 6).
 max_group(casa_dingo, 4).
 
 % Food type availability, in format food(Id, Type).
-% Type can be either 'drink', 'snack' or 'meal', where a higher type implies that the lower types are available as well.
-food(feltin_del_bajo, meal).
-food(tostado_puerto_madero, meal).
-food(punto_cafe_san_telmo, snack).
-food(nica_distrito, meal).
-food(casa_telma, meal).
-food(manifiesto_retiro, meal).
-food(punto_cafe_microcentro, snack).
-food(postres_balcarce, snack).
-food(la_poesia, meal).
-food(sorbo_cafe, snack).
-food(bicho_recoleta, snack).
-food(cuervo_cafe, meal).
-food(rita_sinclair, snack).
-food(moshu_treehouse, meal).
-food(casa_dingo, meal).
+% Type can be either 0 (drinks), 1 (snacks), or 2 (meal), where a higher type implies that the lower types are available as well.
+food(feltin_del_bajo, 2).
+food(tostado_puerto_madero, 2).
+food(punto_cafe_san_telmo, 1).
+food(nica_distrito, 2).
+food(casa_telma, 2).
+food(manifiesto_retiro, 2).
+food(punto_cafe_microcentro, 1).
+food(postres_balcarce, 1).
+food(la_poesia, 2).
+food(sorbo_cafe, 1).
+food(bicho_recoleta, 1).
+food(cuervo_cafe, 2).
+food(rita_sinclair, 1).
+food(moshu_treehouse, 2).
+food(casa_dingo, 2).
 
 % Vegan food/drink availability, in format vegan(Id, Availability).
 vegan(feltin_del_bajo, no).
