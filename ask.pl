@@ -3,6 +3,8 @@
     reset_answers/0
     ]).
 
+:- use_module(ask_user).
+
 % Initialize
 :- dynamic known/2. % known(Attribute, Value)
 

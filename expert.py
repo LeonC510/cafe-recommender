@@ -42,7 +42,7 @@ class ExpertSystem:
     # returns the cafes nearest first, or none if they started over
     def recommend(self):
         try:
-            result = list(self.prolog.query("reset_answers, recommendations(Lines)", maxresult=1))
+            result = list(self.prolog.query("ask:reset_answers, recommendations(Lines)", maxresult=1))
         except PrologError as error:
             if "restart" in str(error):
                 return None
