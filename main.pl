@@ -1,4 +1,14 @@
 :- use_module(cafe_questions).
 :- use_module(cafe).
 
-% ask/2 is in cafe_questions.pl now, replacing the placeholder that was here
+% Main goal to seek 
+top_goal(Cafe) :-
+    cafe(Cafe),
+    reachable_in_time(Cafe),
+    travel_time_cap_satisfied(Cafe),
+    network_avail(Cafe),
+    power_avail(Cafe),
+    seats_avail(Cafe),
+    food_avail(Cafe),
+    vegan_avail(Cafe),
+    open_for_class(Cafe).
