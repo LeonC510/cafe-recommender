@@ -1,5 +1,7 @@
 # Adapted from https://github.com/yuce/pyswip/blob/master/examples/knowledgebase.py
 
+from pathlib import Path
+
 from pyswip import Prolog, Functor, Variable, Query, newModule, call
 
 def ask_user(attribute, value):
@@ -12,7 +14,7 @@ def main():
     prolog = Prolog()  # not strictly required, but helps to silence the linter
 
     # Load Prolog code, adapted from https://stackoverflow.com/a/45480636/18554239
-    prolog.consult("main.pl")
+    prolog.consult(str(Path(__file__).parent / "main.pl"))
 
     prolog.register_foreign(ask_user)
 

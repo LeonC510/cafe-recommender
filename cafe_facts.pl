@@ -205,6 +205,12 @@ opening_hours(tostado_puerto_madero, thu, 420, 1260).
 opening_hours(tostado_puerto_madero, fri, 420, 1260).
 opening_hours(tostado_puerto_madero, sat, 420, 1260).
 opening_hours(tostado_puerto_madero, sun, 420, 1260).
+opening_hours(punto_cafe_san_telmo, mon, 480, 1200).
+opening_hours(punto_cafe_san_telmo, tue, 480, 1200).
+opening_hours(punto_cafe_san_telmo, wed, 480, 1200).
+opening_hours(punto_cafe_san_telmo, thu, 480, 1200).
+opening_hours(punto_cafe_san_telmo, fri, 480, 1200).
+opening_hours(punto_cafe_san_telmo, sat, 480, 1200).
 opening_hours(nica_distrito, mon, 480, 1140).
 opening_hours(nica_distrito, tue, 480, 1140).
 opening_hours(nica_distrito, wed, 480, 1140).
