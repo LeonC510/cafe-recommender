@@ -3,26 +3,20 @@
     ]).
 
 % Initialize
-:- dynamic known/3. % known(TruthValue, Attribute, Value)
+:- dynamic known/2. % known(Attribute, Value)
 
 % ask/2 wrapper, adapted from https://www.amzi.com/ExpertSystemsInProlog/02usingprolog.php
 ask(Attribute, Value):-
-    known(yes, Attribute, Value), % succeed if true
+    known(Attribute, Value), % succeed if true
     !. % stop looking
-    
+        
 ask(Attribute, Value):-
-    known(_, Attribute, Value), % fail if false
-    !, fail.
-    
-ask(Attribute, Value):-
-    ask_user(TruthValue, Attribute, Value),
-    asserta(known(TruthValue, Attribute, Value)), % remember it
-    TruthValue == yes. % succeed or fail
+    ask_user(Attribute, Value),
+    asserta(known(Attribute, Value)). % remember it
     
 % Need to be implemented as a foreign predicate in Python; 
 % delete here after Python implementation.
-ask_user(TruthValue, Attribute, Value):-
+ask_user(Attribute, Value):-
     write(Attribute:Value), % ask user
     write('? : '),
-    read(Value),
-    TruthValue = yes. % get the answer
+    read(Value). % get the answer
