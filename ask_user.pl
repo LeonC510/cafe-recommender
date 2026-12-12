@@ -78,7 +78,7 @@ question(class_day) --> ['What day is your class?'].
 question(use_transit_okay) --> ['Some cafes are too far to walk to in time. Are you okay taking public transport?'].
 question(travel_time_cap) --> ['How long can you spend'], getting_there, ['from the residence hall?'].
 question(have_hotspot) --> ['Some cafes have unreliable Wi-Fi. Do you have your own hotspot?'].
-question(have_battery) --> class_length, ['Not every cafe has outlets. Will your laptop battery last the whole class?'].
+question(have_battery) --> class_length, ['Some cafes only have a few outlets. Will your laptop battery last the whole class?'].
 question(group_size) --> ['How many people need seats, including you?'].
 question(food_type) --> ['Do you want just a drink, a snack or a full meal?'].
 question(vegan) --> ['Do you need vegan options?'].
