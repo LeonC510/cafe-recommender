@@ -50,8 +50,6 @@ So the flow is: `top_goal/1` goes through the rules in `cafe.pl` → a rule call
 
 ## Setup
 
-Please first install the following:
-
 ### uv
 Install with the instructions [here](https://docs.astral.sh/uv/getting-started/installation/).
 
@@ -60,8 +58,8 @@ If you happen to be on Mac (hi Steph!) and already have [Homebrew](https://brew.
 brew install uv
 ```
 
-### Python
-Use `uv` to get the packages:
+### Python venv & packages
+Use `uv` to set up the venv and get the packages:
 
 ```bash
 uv sync
@@ -78,12 +76,13 @@ With Homebrew, just run:
 brew install swi-prolog
 ```
 
-### Activate venv
+## Running it
+
+First activate the venv:
+
 ```bash
 source .venv/bin/activate
 ```
-
-## Running it
 
 In the terminal:
 
