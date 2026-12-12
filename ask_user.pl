@@ -1,14 +1,10 @@
-% the questions, menus and answers behind ask/2 in ask.pl
-% ask.pl calls get_answer/2, which sends the question to python through ask_user/4
-:- module(cafe_questions, [
-    reset_answers/0,
-    recommendations/1
+% implements ask_user/2 from ask.pl: works out the question, sends it to python
+% through ask_user/4, and turns the reply into a value the rules can use
+% (remembering answers is ask.pl's job, this file only does the asking)
+:- module(ask_user, [
+    reset_answers/0
     ]).
 :- encoding(utf8).
-
-% answers are remembered in ask.pl as known/2
-known(Attribute, Value) :-
-    ask:known(Attribute, Value).
 
 reset_answers :-
     retractall(ask:known(_, _)).
@@ -41,7 +37,7 @@ read_reply(class_start_time, [], Reply, Minutes) :-
     parse_time(Reply, Minutes).
 read_reply(class_end_time, [], Reply, Minutes) :-
     parse_time(Reply, Minutes),
-    ( known(class_start_time, Start) -> Minutes > Start ; true ).
+    ( ask:known(class_start_time, Start) -> Minutes > Start ; true ).
 
 
 % --- menus (extension 1) ---
@@ -86,17 +82,17 @@ question(group_size) --> ['How many people need seats, including you?'].
 question(food_type) --> ['Do you want just a drink, a snack or a full meal?'].
 question(vegan) --> ['Do you need vegan options?'].
 
-class_on_day --> { known(class_day, Day), !, day_name(Day, Name) }, [class, on, Name].
+class_on_day --> { ask:known(class_day, Day), !, day_name(Day, Name) }, [class, on, Name].
 class_on_day --> [class].
 
-starts_at --> { known(class_start_time, Start), !, time_text(Start, Time), atom_concat(Time, '.', Said) },
+starts_at --> { ask:known(class_start_time, Start), !, time_text(Start, Time), atom_concat(Time, '.', Said) },
     ['Your class starts at', Said].
 starts_at --> [].
 
-getting_there --> { known(use_transit_okay, no), ! }, ['walking there'].
+getting_there --> { ask:known(use_transit_okay, no), ! }, ['walking there'].
 getting_there --> ['getting there'].
 
-class_length --> { known(class_start_time, S), known(class_end_time, E), !, M is E - S },
+class_length --> { ask:known(class_start_time, S), ask:known(class_end_time, E), !, M is E - S },
     ['Your class is', M, 'minutes long.'].
 class_length --> [].
 
@@ -139,35 +135,3 @@ time_text(Minutes, Text) :-
     ( H0 =:= 0 -> H = 12 ; H = H0 ),
     ( M < 10 -> Pad = '0' ; Pad = '' ),
     format(atom(Text), "~w:~w~w ~w", [H, Pad, M, Suffix]).
-
-
-% --- results, nearest first ---
-
-recommendations(Lines) :-
-    findall(Cafe, user:top_goal(Cafe), Found),
-    sort(Found, Cafes),
-    findall(Minutes-Line, (member(Cafe, Cafes), describe(Cafe, Minutes, Line)), Pairs),
-    keysort(Pairs, Sorted),
-    pairs_values(Sorted, Lines).
-
-describe(Cafe, Minutes, Line) :-
-    fastest_trip(Cafe, Mode, Minutes),
-    cafe:name(Cafe, Name),
-    cafe:neighborhood(Cafe, Area),
-    cafe:address(Cafe, Address),
-    known(class_day, Day),
-    once(cafe:opening_hours(Cafe, Day, _, Close)),
-    day_name(Day, DayName),
-    time_text(Close, CloseText),
-    ( Mode == walk -> How = 'on foot' ; How = 'by public transport' ),
-    format(atom(Line), "~w (~w, ~w) is ~w minutes ~w, open until ~w on ~w.",
-           [Name, Address, Area, Minutes, How, CloseText, DayName]).
-
-% walking, or whichever is faster if okay with transit
-fastest_trip(Cafe, Mode, Minutes) :-
-    (   known(use_transit_okay, yes)
-    ->  findall(M-Md, cafe:travel_time(Cafe, Md, M), Trips),
-        keysort(Trips, [Minutes-Mode|_])
-    ;   Mode = walk,
-        cafe:travel_time(Cafe, walk, Minutes)
-    ).

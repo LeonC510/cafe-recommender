@@ -1,4 +1,5 @@
-:- use_module(cafe_questions).
+:- use_module(ask_user).
+:- use_module(results).
 :- use_module(cafe).
 
 % Main goal to seek 

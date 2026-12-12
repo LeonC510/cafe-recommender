@@ -14,7 +14,6 @@ ask(Attribute, Value):-
     ask_user(Attribute, Value),
     asserta(known(Attribute, Value)). % remember it
     
-% cafe_questions.pl writes the question, python shows it to the user,
-% and the answer comes back as a value the rules can use
+% implemented in ask_user.pl, which asks through python
 ask_user(Attribute, Value):-
-    cafe_questions:get_answer(Attribute, Value).
+    ask_user:get_answer(Attribute, Value).

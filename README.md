@@ -28,7 +28,8 @@ Prolog side:
 - `cafe.pl` has the rules, like checking you can get there in time, the Wi-Fi and outlets work for you, and the cafe is open for your whole class.
 - `cafe_askables.pl` lists the things the rules ask the user about.
 - `ask.pl` has `ask/2`, which remembers answers with `known/2` so nothing gets asked twice. When it needs a new answer it calls `ask_user/2`.
-- `cafe_questions.pl` is how questions actually get asked. It has the numbered menu options for each question, a DCG that writes the questions using your earlier answers ("What time does your class on Monday start?"), a DCG that reads typed times like `2pm` or `14:30`, and the code that turns the results into sentences sorted by travel time.
+- `ask_user.pl` implements `ask_user/2`, which is how a question actually gets asked. It has the numbered menu options for each question, a DCG that writes the questions using your earlier answers ("What time does your class on Monday start?"), and a DCG that reads typed times like `2pm` or `14:30`. Remembering answers is left to `ask.pl`.
+- `results.pl` turns the cafes `top_goal/1` finds into sentences, sorted by travel time.
 - `main.pl` loads everything and has `top_goal/1`, the main rule that checks every condition for a cafe.
 
 Python side:
@@ -39,7 +40,7 @@ Python side:
 - `gui_style.py` has the window's colors, fonts and layout. Claude made this part to make the UI look nice.
 - `images/` has the drawings in the window (the moka pot, coffee and croissant), which Steph drew.
 
-So the flow is: `top_goal/1` goes through the rules in `cafe.pl` → a rule calls `ask/2` when it needs something it doesn't know yet → `ask_user/2` hands it to `cafe_questions.pl`, which builds the question → Python shows it to the user and sends the answer back → the rules keep going.
+So the flow is: `top_goal/1` goes through the rules in `cafe.pl` → a rule calls `ask/2` when it needs something it doesn't know yet → `ask_user/2` in `ask_user.pl` builds the question → Python shows it to the user and sends the answer back → the rules keep going.
 
 ## Extensions
 
