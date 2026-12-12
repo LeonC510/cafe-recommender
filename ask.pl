@@ -1,9 +1,14 @@
 :- module(ask, [
-    ask/2
+    ask/2,
+    reset_answers/0
     ]).
 
 % Initialize
 :- dynamic known/2. % known(Attribute, Value)
+
+% forget all answers, before each new run
+reset_answers :-
+    retractall(known(_, _)).
 
 % ask/2 wrapper, adapted from https://www.amzi.com/ExpertSystemsInProlog/02usingprolog.php
 ask(Attribute, Value):-

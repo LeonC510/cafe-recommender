@@ -2,12 +2,13 @@
 % through ask_user/4, and turns the reply into a value the rules can use
 % (remembering answers is ask.pl's job, this file only does the asking)
 :- module(ask_user, [
-    reset_answers/0
+    day_name/2,
+    time_text/2
     ]).
 :- encoding(utf8).
 
-reset_answers :-
-    retractall(ask:known(_, _)).
+% ask_user/4 comes from python (or from test_cases.pl when testing)
+:- multifile user:ask_user/4.
 
 get_answer(Attribute, Answer) :-
     question_text(Attribute, Question),

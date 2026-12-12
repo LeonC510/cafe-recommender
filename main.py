@@ -2,8 +2,6 @@
 
 import sys
 
-from pyswip import Prolog, Functor, Variable, Query, newModule, call
-
 from expert import ExpertSystem
 
 # terminal version, run with --gui for the window
