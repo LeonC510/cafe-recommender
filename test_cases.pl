@@ -8,45 +8,45 @@
 % case(Name, Answers, ExpectedCafes)
 % wi-fi requirement and walking-only travel limit
 case("Case 1",
-    [class_day-"Monday", class_start-"2pm", class_end-"3:30 pm",
-     max_travel-"20 minutes", transit_check-"I'll walk",
-     wifi_needed-"I need the café's Wi-Fi", outlet_needed-"No, my battery will last",
-     group_size-"Just me", food_wanted-"Just a drink"],
+    [current_time-"1pm", class_day-"Monday", class_start_time-"2pm", class_end_time-"3:30 pm",
+     travel_time_cap-"20 minutes", use_transit_okay-"No, I'll walk",
+     have_hotspot-"No", have_battery-"Yes, it'll last",
+     group_size-"Just me", food_type-"Just a drink", vegan-"No"],
     ["Feltin del Bajo", "Tostado - Puerto Madero", "La Poesía",
      "Punto Café - San Telmo", "Sorbo Café BA"]).
 
 % cafes closed on the class day
 case("Case 2",
-    [class_day-"Sunday", class_start-"10am", class_end-"11:30 am",
-     max_travel-"45 minutes", transit_check-"Public transport is fine",
-     wifi_needed-"I need the café's Wi-Fi", outlet_needed-"No, my battery will last",
-     group_size-"2", food_wanted-"A snack", vegan_needed-"No"],
+    [current_time-"9am", class_day-"Sunday", class_start_time-"10am", class_end_time-"11:30 am",
+     travel_time_cap-"45 minutes", use_transit_okay-"Yes, public transport is fine",
+     have_hotspot-"No", have_battery-"Yes, it'll last",
+     group_size-"2", food_type-"A snack", vegan-"No"],
     ["Casa Telma", "Tostado - Puerto Madero", "La Poesía", "Manifiesto (Retiro)",
      "Bicho Café de Especialidad", "Cuervo Café", "Rita Specialty Coffee Sinclair",
      "Moshu Treehouse", "Casa Dingo"]).
 
-% group size, food type, vegan options and outlets together
+% group size, food type and vegan options together
 case("Case 3",
-    [class_day-"Wednesday", class_start-"9am", class_end-"11am",
-     max_travel-"30 minutes", transit_check-"Public transport is fine",
-     wifi_needed-"I need the café's Wi-Fi", outlet_needed-"Yes",
-     group_size-"5", food_wanted-"A full meal", vegan_needed-"Yes"],
+    [current_time-"8am", class_day-"Wednesday", class_start_time-"9am", class_end_time-"11am",
+     travel_time_cap-"30 minutes", use_transit_okay-"Yes, public transport is fine",
+     have_hotspot-"No", have_battery-"Yes, it'll last",
+     group_size-"5", food_type-"A full meal", vegan-"Yes, I need vegan options"],
     ["Tostado - Puerto Madero"]).
 
 % cafe has to stay open until class ends
 case("Case 4",
-    [class_day-"Monday", class_start-"7pm", class_end-"9:30 pm",
-     max_travel-"20 minutes", transit_check-"I'll walk",
-     wifi_needed-"I need the café's Wi-Fi", outlet_needed-"No, my battery will last",
-     group_size-"Just me", food_wanted-"Just a drink"],
+    [current_time-"6pm", class_day-"Monday", class_start_time-"7pm", class_end_time-"9:30 pm",
+     travel_time_cap-"20 minutes", use_transit_okay-"No, I'll walk",
+     have_hotspot-"No", have_battery-"Yes, it'll last",
+     group_size-"Just me", food_type-"Just a drink", vegan-"No"],
     ["La Poesía"]).
 
 % no cafes match
 case("Case 5",
-    [class_day-"Monday", class_start-"6am", class_end-"7am",
-     max_travel-"No limit", transit_check-"Public transport is fine",
-     wifi_needed-"I'll use my hotspot", outlet_needed-"No, my battery will last",
-     group_size-"Just me", food_wanted-"Just a drink"],
+    [current_time-"5am", class_day-"Monday", class_start_time-"6am", class_end_time-"7am",
+     travel_time_cap-"No limit", use_transit_okay-"Yes, public transport is fine",
+     have_hotspot-"Yes, I have a hotspot", have_battery-"Yes, it'll last",
+     group_size-"Just me", food_type-"Just a drink", vegan-"No"],
     []).
 
 :- dynamic current_answers/1.
@@ -100,9 +100,6 @@ run_tests :-
 
 explain(missing_answer(Attribute)) :- !,
     format("~nthe rules asked about ~w but the case has no answer for it, add one~n", [Attribute]).
-explain(error(existence_error(procedure, What), _)) :-
-    ( What = find_cafe/1 ; What = _:find_cafe/1 ), !,
-    format("~nfind_cafe/1 isn't written yet, so there are no rules to test~n").
 explain(Error) :-
     print_message(error, Error).
 

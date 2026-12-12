@@ -34,11 +34,7 @@ def main():
     expert = ExpertSystem(ask_in_terminal)
     expert.load()
     print("Let's find you a cafe to take class from.")
-    try:
-        results = expert.recommend()
-    except RuntimeError as error:
-        print(error)
-        return
+    results = expert.recommend()
     print()
     if results is None:  # they quit with ctrl+d
         return

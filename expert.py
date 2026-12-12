@@ -46,7 +46,5 @@ class ExpertSystem:
         except PrologError as error:
             if "restart" in str(error):
                 return None
-            if "find_cafe" in str(error):
-                raise RuntimeError("find_cafe/1 isn't written yet, so there are no rules to run.")
             raise
         return [to_str(line) for line in result[0]["Lines"]]

@@ -1,27 +1,21 @@
+% the questions, menus and answers behind ask/2 in ask.pl
+% ask.pl calls get_answer/2, which sends the question to python through ask_user/4
 :- module(cafe_questions, [
-    ask/2,
-    known/2,
     reset_answers/0,
     recommendations/1
     ]).
 :- encoding(utf8).
 
-% asks the user through ask_user/4 (a python function) and remembers the answers
-:- dynamic known/2.
+% answers are remembered in ask.pl as known/2
+known(Attribute, Value) :-
+    ask:known(Attribute, Value).
 
 reset_answers :-
-    retractall(known(_, _)).
+    retractall(ask:known(_, _)).
 
-ask(Attribute, Value) :-
-    known(Attribute, Answer),
-    !,
-    Value = Answer.
-% save the answer before comparing so a no still gets remembered
-ask(Attribute, Value) :-
+get_answer(Attribute, Answer) :-
     question_text(Attribute, Question),
-    get_answer(Attribute, Question, Answer),
-    assertz(known(Attribute, Answer)),
-    Value = Answer.
+    get_answer(Attribute, Question, Answer).
 
 get_answer(Attribute, Question, Answer) :-
     options(Attribute, Options),
@@ -41,29 +35,32 @@ read_reply(_, Options, Reply, Value) :-
     Options \== [],
     integer(Reply),
     nth1(Reply, Options, Value-_).
-read_reply(class_start, [], Reply, Minutes) :-
+read_reply(current_time, [], Reply, Minutes) :-
     parse_time(Reply, Minutes).
-read_reply(class_end, [], Reply, Minutes) :-
+read_reply(class_start_time, [], Reply, Minutes) :-
+    parse_time(Reply, Minutes).
+read_reply(class_end_time, [], Reply, Minutes) :-
     parse_time(Reply, Minutes),
-    known(class_start, Start),
-    Minutes > Start.
+    ( known(class_start_time, Start) -> Minutes > Start ; true ).
 
 
 % --- menus (extension 1) ---
 % value-label pairs, the rules get the value and the user sees the label
+% the attribute names are the ones in cafe_askables.pl
 
+options(current_time, []).
+options(class_start_time, []).
+options(class_end_time, []).
 options(class_day, [mon-"Monday", tue-"Tuesday", wed-"Wednesday",
     thu-"Thursday", fri-"Friday", sat-"Saturday", sun-"Sunday"]).
-options(class_start, []).
-options(class_end, []).
-options(max_travel, [10-"10 minutes", 15-"15 minutes", 20-"20 minutes",
+options(travel_time_cap, [10-"10 minutes", 15-"15 minutes", 20-"20 minutes",
     30-"30 minutes", 45-"45 minutes", 60-"An hour", 9999-"No limit"]).
-options(transit_check, [no-"I'll walk", yes-"Public transport is fine"]).
-options(wifi_needed, [yes-"I need the café's Wi-Fi", no-"I'll use my hotspot"]).
-options(outlet_needed, [yes-"Yes", no-"No, my battery will last"]).
+options(use_transit_okay, [no-"No, I'll walk", yes-"Yes, public transport is fine"]).
+options(have_hotspot, [yes-"Yes, I have a hotspot", no-"No"]).
+options(have_battery, [yes-"Yes, it'll last", no-"No, I'll need an outlet"]).
 options(group_size, [1-"Just me", 2-"2", 3-"3", 4-"4", 5-"5", 6-"6", 7-"7", 8-"8"]).
-options(food_wanted, [drink-"Just a drink", snack-"A snack", meal-"A full meal"]).
-options(vegan_needed, [yes-"Yes", no-"No"]).
+options(food_type, [0-"Just a drink", 1-"A snack", 2-"A full meal"]).
+options(vegan, [yes-"Yes, I need vegan options", no-"No"]).
 
 day_name(Day, Name) :-
     options(class_day, Days),
@@ -77,28 +74,29 @@ question_text(Attribute, Text) :-
     phrase(question(Attribute), Words),
     atomic_list_concat(Words, ' ', Text).
 
+question(current_time) --> ['What time is it now?'].
+question(class_start_time) --> ['What time does your'], class_on_day, ['start?'].
+question(class_end_time) --> starts_at, ['What time does it end?'].
 question(class_day) --> ['What day is your class?'].
-question(class_start) --> ['What time does your'], class_on_day, ['start?'].
-question(class_end) --> starts_at, ['What time does it end?'].
-question(max_travel) --> ['How long can you spend'], getting_there, ['from the residence hall?'].
-question(transit_check) --> ['Are you okay taking public transport, or do you want to walk?'].
-question(wifi_needed) --> ['Will you need the café\'s Wi-Fi, or can you use a hotspot?'].
-question(outlet_needed) --> class_length, ['Will you need an outlet?'].
+question(use_transit_okay) --> ['Some cafes are too far to walk to in time. Are you okay taking public transport?'].
+question(travel_time_cap) --> ['How long can you spend'], getting_there, ['from the residence hall?'].
+question(have_hotspot) --> ['Some cafes have unreliable Wi-Fi. Do you have your own hotspot?'].
+question(have_battery) --> class_length, ['Not every cafe has outlets. Will your laptop battery last the whole class?'].
 question(group_size) --> ['How many people need seats, including you?'].
-question(food_wanted) --> ['Do you want just a drink, a snack or a full meal?'].
-question(vegan_needed) --> ['Do you need vegan options?'].
+question(food_type) --> ['Do you want just a drink, a snack or a full meal?'].
+question(vegan) --> ['Do you need vegan options?'].
 
 class_on_day --> { known(class_day, Day), !, day_name(Day, Name) }, [class, on, Name].
 class_on_day --> [class].
 
-starts_at --> { known(class_start, Start), !, time_text(Start, Time), atom_concat(Time, '.', Said) },
+starts_at --> { known(class_start_time, Start), !, time_text(Start, Time), atom_concat(Time, '.', Said) },
     ['Your class starts at', Said].
 starts_at --> [].
 
-getting_there --> { known(transit_check, no), ! }, ['walking there'].
+getting_there --> { known(use_transit_okay, no), ! }, ['walking there'].
 getting_there --> ['getting there'].
 
-class_length --> { known(class_start, S), known(class_end, E), !, M is E - S },
+class_length --> { known(class_start_time, S), known(class_end_time, E), !, M is E - S },
     ['Your class is', M, 'minutes long.'].
 class_length --> [].
 
@@ -146,7 +144,7 @@ time_text(Minutes, Text) :-
 % --- results, nearest first ---
 
 recommendations(Lines) :-
-    findall(Cafe, user:find_cafe(Cafe), Found),
+    findall(Cafe, user:top_goal(Cafe), Found),
     sort(Found, Cafes),
     findall(Minutes-Line, (member(Cafe, Cafes), describe(Cafe, Minutes, Line)), Pairs),
     keysort(Pairs, Sorted),
@@ -165,9 +163,9 @@ describe(Cafe, Minutes, Line) :-
     format(atom(Line), "~w (~w, ~w) is ~w minutes ~w, open until ~w on ~w.",
            [Name, Address, Area, Minutes, How, CloseText, DayName]).
 
-% walking, or whichever is faster if they're okay with transit
+% walking, or whichever is faster if okay with transit
 fastest_trip(Cafe, Mode, Minutes) :-
-    (   known(transit_check, yes)
+    (   known(use_transit_okay, yes)
     ->  findall(M-Md, cafe:travel_time(Cafe, Md, M), Trips),
         keysort(Trips, [Minutes-Mode|_])
     ;   Mode = walk,

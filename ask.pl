@@ -14,9 +14,7 @@ ask(Attribute, Value):-
     ask_user(Attribute, Value),
     asserta(known(Attribute, Value)). % remember it
     
-% Need to be implemented as a foreign predicate in Python; 
-% delete here after Python implementation.
+% cafe_questions.pl writes the question, python shows it to the user,
+% and the answer comes back as a value the rules can use
 ask_user(Attribute, Value):-
-    write(Attribute:Value), % ask user
-    write('? : '),
-    read(Value). % get the answer
+    cafe_questions:get_answer(Attribute, Value).
