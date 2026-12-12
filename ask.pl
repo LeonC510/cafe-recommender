@@ -1,9 +1,14 @@
 :- module(ask, [
-    ask/2
+    ask/2,
+    reset_answers/0
     ]).
 
 % Initialize
 :- dynamic known/2. % known(Attribute, Value)
+
+% forget all answers, before each new run
+reset_answers :-
+    retractall(known(_, _)).
 
 % ask/2 wrapper, adapted from https://www.amzi.com/ExpertSystemsInProlog/02usingprolog.php
 ask(Attribute, Value):-
@@ -14,9 +19,6 @@ ask(Attribute, Value):-
     ask_user(Attribute, Value),
     asserta(known(Attribute, Value)). % remember it
     
-% Need to be implemented as a foreign predicate in Python; 
-% delete here after Python implementation.
+% implemented in ask_user.pl, which asks through python
 ask_user(Attribute, Value):-
-    write(Attribute:Value), % ask user
-    write('? : '),
-    read(Value). % get the answer
+    ask_user:get_answer(Attribute, Value).
