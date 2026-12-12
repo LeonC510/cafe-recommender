@@ -111,8 +111,8 @@ def time_entry(parent, on_submit):
 
 
 def history_line(parent, text):
-    tk.Label(parent, text="☕ " + text, font=(BODY, 14), bg=PAPER, fg=INK,
-             justify="left", anchor="w", wraplength=205).pack(anchor="w", pady=1)
+    tk.Label(parent, text="☕ " + text, font=(BODY, 12), bg=PAPER, fg=INK,
+             justify="left", anchor="w", wraplength=205).pack(anchor="w", pady=0)
 
 
 def results_box(parent, lines):
